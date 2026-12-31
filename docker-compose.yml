@@ -1,0 +1,32 @@
+# Dev:   docker compose --env-file .env.dev up -d
+# Prod:  docker compose --env-file .env.prod up -d
+
+name: ${COMPOSE_PROJECT_NAME:?}
+
+services:
+  redis:
+    image: redis:8-alpine
+    container_name: ${CONTAINER_NAME:?}
+    restart: unless-stopped
+    ports:
+      - "${REDIS_BIND:?}:${REDIS_PORT:?}:6379"
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?} # lo usa redis-cli en el healthcheck
+    command:
+      - redis-server
+      - --appendonly yes
+      - --maxmemory ${REDIS_MAXMEMORY:?}
+      - --maxmemory-policy allkeys-lru # al llenarse borra lo menos usado (es un cache)
+      # Sin acceso anonimo. El usuario no administra el servidor, solo puede consultar la auditoria.
+      - --user default off
+      - --user ${REDIS_USER:?} on >${REDIS_PASSWORD:?} ~* &* +@all -@admin +client|list +slowlog|get +acl|log
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --user ${REDIS_USER:?} ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  data:
