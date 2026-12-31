@@ -16,7 +16,8 @@ services:
       - redis-server
       - --appendonly yes
       - --maxmemory ${REDIS_MAXMEMORY:?}
-      - --maxmemory-policy allkeys-lru # al llenarse borra lo menos usado (es un cache)
+      - --maxmemory-policy volatile-lru # al llenarse solo borra claves con vencimiento (TTL)
+      # - --maxmemory-policy allkeys-lru # al llenarse borra lo menos usado (es un cache)
       # Sin acceso anonimo. El usuario no administra el servidor, solo puede consultar la auditoria.
       - --user default off
       - --user ${REDIS_USER:?} on >${REDIS_PASSWORD:?} ~* &* +@all -@admin +client|list +slowlog|get +acl|log
